@@ -10,7 +10,7 @@ This MIT-licensed fork builds on [xmmdzr/retort-new](https://github.com/xmmdzr/r
 
 ### How history and ownership work
 
-- **History** is a count of entries from the original `post_details` records with `extra = 'retort'`. Retort reads both `emoji|retort` username arrays and early `retort_ID` records containing `username|emoji`. Exact duplicate names within one array count once. Invalid rows are skipped individually. Missing emoji artwork falls back to text.
+- **History** is a count of entries from the original `post_details` records with `extra = 'retort'`. Retort reads both `emoji|retort` username arrays and early `retort_ID` records containing `username|emoji`. Exact duplicate names within one array count once. Known emoji aliases are grouped for display without changing the original keys. Invalid rows are skipped individually. Missing emoji artwork falls back to text.
 - **Current reactions** use a new `retort_memberships` table. The installation migration creates the table and leaves historical records untouched. A new choice belongs to the signed-in account ID. Renaming an account or reusing a name cannot transfer ownership. A merge combines choices and collapses duplicates for the same post and emoji. Anonymization keeps the account ID. Hard deletion clears the account link and retains an anonymous count. Permanently deleting a post removes its current reactions.
 - **Privacy and counting** — Retort sends counts and the viewer’s selection to the browser. It never attributes an old name to a current account or exposes the stored names in the Retort response. The original names remain in the database and backups. Consider your retention policy before deploying. The same person may appear in both periods, so the two counts are displayed separately. An old entry cannot be undone through the picker.
 - **Who can see counts** — Signed-in readers with access to the post can see counts even when replies are closed or the topic is archived. Guests, hidden or deleted posts and excluded categories are omitted. Writing also requires reply permission, an open and unarchived topic, and an account that is not silenced.
@@ -91,7 +91,7 @@ In the plugin directory run `pnpm install --frozen-lockfile`, `pnpm lint:js` and
 
 ### 历史记录与回应归属
 
-- **历史回应** 来自 `post_details` 表中 `extra = 'retort'` 的原始记录。支持键为 `emoji|retort` 的用户名数组，以及键为 `retort_ID`、值为 `username|emoji` 的早期格式。同一数组内完全相同的用户名只计一次。格式异常的记录会逐条跳过。找不到表情图片时显示文字。
+- **历史回应** 来自 `post_details` 表中 `extra = 'retort'` 的原始记录。支持键为 `emoji|retort` 的用户名数组，以及键为 `retort_ID`、值为 `username|emoji` 的早期格式。同一数组内完全相同的用户名只计一次。已知表情别名会合并显示，原始键保持不变。格式异常的记录会逐条跳过。找不到表情图片时显示文字。
 - **当前回应** 存在安装时新建的 `retort_memberships` 表中。数据库迁移不会改写历史记录。新回应归属于登录账号的用户 ID。改名或重新使用旧用户名不会转移回应。合并账号时保留双方的回应，同一帖子下相同的表情只保留一次。账号匿名化后仍保留原 ID。永久删除账号后解除关联，保留匿名计数。永久删除帖子时会清除该帖的当前回应。
 - **隐私和计数**　浏览器只收到数量及本人是否已选择该表情的信息。Retort 不会按现用用户名认领历史回应，也不会向浏览器发送历史用户名。原始用户名仍保留在数据库和备份中，部署前请核对数据保留政策。同一个人可能在两个时期都有回应，因此两类数量分开显示。历史回应无法通过表情选择器撤销。
 - **可见范围**　即使话题已关闭或归档，有权查看帖子的登录用户仍可看到计数。访客看不到回应。隐藏、已删除或禁用分类中的帖子不显示回应。添加或撤销当前回应需要有回帖权限，账号未被禁言，且话题尚未关闭或归档。

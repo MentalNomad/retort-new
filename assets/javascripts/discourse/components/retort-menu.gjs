@@ -57,11 +57,15 @@ export default class RetortMenu extends Component {
     return (this.args.post.retorts || []).map((item) => ({
       ...item,
       interactive: this.canReact && (item.selected || item.allowed),
-      title: i18n("retort.current", { emoji: item.emoji, count: item.count }),
-      historyTitle: i18n("retort.history_count", {
-        emoji: item.emoji,
-        count: item.historical_count,
-      }),
+      title: item.count
+        ? i18n("retort.current", { emoji: item.emoji, count: item.count })
+        : null,
+      historyTitle: item.historical_count
+        ? i18n("retort.history_count", {
+            emoji: item.emoji,
+            count: item.historical_count,
+          })
+        : null,
     }));
   }
 
@@ -79,7 +83,8 @@ export default class RetortMenu extends Component {
     this.saving = true;
     const post = this.args.post;
     const selected = post.retorts.some(
-      (item) => item.emoji === emoji && item.selected
+      (item) =>
+        item.selected && (item.emoji === emoji || item.aliases?.includes(emoji))
     );
     try {
       await setRetort(post, emoji, !selected);

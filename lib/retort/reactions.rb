@@ -33,7 +33,8 @@ module Retort
           next if decoded.is_a?(Symbol)
 
           emoji, count = decoded
-          entry(result, detail.post_id, emoji)[:historical_count] += count
+          # Resolve aliases for display only. Keep the original key in PostDetail.
+          entry(result, detail.post_id, canonical_name(emoji) || emoji)[:historical_count] += count
         end
 
       # Aggregate in PostgreSQL. No usernames or lists of user IDs leave the server.
@@ -47,7 +48,14 @@ module Retort
           Arel.sql("COALESCE(BOOL_OR(user_id = ?), FALSE)", viewer.id),
         )
         .each do |post_id, emoji, count, selected|
-          entry(result, post_id, emoji).merge!(count: count, selected: selected)
+          item = entry(result, post_id, emoji)
+          item.merge!(count: count, selected: selected)
+          if selected
+            base, tone = emoji.split(":", 2)
+            item[:aliases] = Array(Emoji.aliases[base]).map do |name|
+              tone ? "#{name}:#{tone}" : name
+            end
+          end
         end
 
       result.transform_values { |by_emoji| by_emoji.values.sort_by { |item| item[:emoji] } }
@@ -60,8 +68,12 @@ module Retort
 
         user = guardian.user
         mine = Membership.where(post_id: post.id, user_id: user.id)
-        # Undo uses the exact stored key, even if an emoji was removed or restricted.
-        next mine.where(emoji: emoji).delete_all.positive? unless active
+        # A retired or restricted emoji must still be removable by its owner.
+        unless active
+          key = canonical_name(emoji) || emoji
+          key = emoji if key != emoji && mine.exists?(emoji: emoji)
+          next mine.where(emoji: key).delete_all.positive?
+        end
 
         canonical = allowed_name(emoji)
         next :invalid unless canonical
@@ -86,13 +98,20 @@ module Retort
       }
     end
 
-    def self.allowed_name(name)
+    def self.canonical_name(name)
+      return unless History.emoji_name?(name)
       emoji = Emoji[name]
-      return if !emoji || Emoji.denied&.include?(emoji.name)
-      canonical = emoji.name + name[/:t[1-6]\z/].to_s
+      emoji.name + name[/:t[1-6]\z/].to_s if emoji
+    end
+
+    def self.allowed_name(name)
+      canonical = canonical_name(name)
+      return unless canonical
+      denied = Emoji.denied
+      return if denied&.include?(canonical.split(":").first) || denied&.include?(name)
       if SiteSetting.retort_limited_emoji_set
-        allowed = SiteSetting.retort_allowed_emojis.split("|").map(&:strip)
-        return unless allowed.include?(name) || allowed.include?(canonical)
+        allowed = SiteSetting.retort_allowed_emojis.split("|")
+        return if allowed.none? { |entry| canonical_name(entry.strip) == canonical }
       end
       canonical
     end
@@ -113,6 +132,6 @@ module Retort
       RateLimiter.new(user, "create_retort", limit, 1.day.to_i).performed!
     end
 
-    private_class_method :entry, :allowed_name, :rate_limit!
+    private_class_method :entry, :canonical_name, :allowed_name, :rate_limit!
   end
 end

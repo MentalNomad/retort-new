@@ -25,10 +25,13 @@ after_initialize do
   require_relative "lib/retort/reactions"
   require_relative "app/controllers/retort/retorts_controller"
 
-  # Account maintenance must also work while the Retort UI is disabled.
+  # The ordinary plugin hook skips disabled sites. A merge must transfer the
+  # source choices before the deletion FK makes their ownership unrecoverable.
+  # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
   DiscourseEvent.on(:merging_users) do |source, target|
     Retort::Membership.merge_users!(source, target)
   end
+  # rubocop:enable Discourse/Plugins/UsePluginInstanceOn
 
   reloadable_patch do
     TopicView.on_preload do |view|

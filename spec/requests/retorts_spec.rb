@@ -82,7 +82,7 @@ describe Retort::RetortsController do
       first_post = response.parsed_body.dig("post_stream", "posts", 0)
       expected = first_post["retorts"]
       expect(first_post["can_retort"]).to be(false)
-      expect(expected.pluck("emoji")).to eq(%w[removed_custom wave])
+      expect(expected.pluck("emoji")).to eq(["removed_custom", Emoji["wave"].name])
       expect(expected.first).to include("artwork" => false, "historical_count" => 1)
       expect(expected.last).to include("historical_count" => 3, "selected" => false, "count" => 0)
       expect(expected.to_json).not_to match(/OldName|PrivateName|FormerName|usernames|user_id/)
@@ -136,7 +136,7 @@ describe Retort::RetortsController do
         expect(PostDetail.exists?(post: post_record, extra: "retort")).to be(false)
       end
 
-      it "keeps selection by account ID through renames, anonymized names and reuse" do
+      it "keeps selection by account ID through renames and username reuse" do
         react("wave")
         previous = user.username
         user.update!(username: "anon934521")
@@ -151,6 +151,30 @@ describe Retort::RetortsController do
         expect(response.parsed_body["retorts"].first).to include("selected" => false, "count" => 1)
         react("wave")
         expect(response.parsed_body["retorts"].first).to include("selected" => true, "count" => 2)
+      end
+
+      it "resolves aliases for display, the allowlist and undo without rewriting history" do
+        history("wave|retort", '["Earlier"]')
+        baseline = original_rows
+        SiteSetting.retort_limited_emoji_set = true
+        SiteSetting.retort_allowed_emojis = "wave|heart"
+        canonical = Emoji["wave"].name
+        react("wave")
+        react(canonical)
+        expect(response.status).to eq(200)
+        entries = response.parsed_body["retorts"]
+        expect(entries.size).to eq(1)
+        expect(entries.first).to include(
+          "emoji" => canonical,
+          "count" => 1,
+          "historical_count" => 1,
+        )
+        react("wave", active: false)
+        expect(response.parsed_body["retorts"].first).to include(
+          "count" => 0,
+          "historical_count" => 1,
+        )
+        expect(original_rows).to eq(baseline)
       end
 
       it "lets owners withdraw a restricted or retired choice" do
@@ -179,7 +203,7 @@ describe Retort::RetortsController do
       it "supports multiple reactions and switches to a single reaction when configured" do
         react("heart")
         react("wave")
-        expect(response.parsed_body["retorts"].pluck("emoji")).to eq(%w[heart wave])
+        expect(response.parsed_body["retorts"].pluck("emoji")).to eq(["heart", Emoji["wave"].name])
         SiteSetting.retort_allow_multiple_reactions = false
         react("rocket")
         expect(response.parsed_body["retorts"].pluck("emoji")).to eq(["rocket"])

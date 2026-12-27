@@ -16,7 +16,7 @@ class Retort::RetortsController < ApplicationController
   def update
     raise Discourse::InvalidAccess unless Retort::Reactions.writable?(@post, guardian)
     active = params[:active].to_s
-    raise Discourse::InvalidParameters.new(:active) unless %w[true false].include?(active)
+    raise Discourse::InvalidParameters.new(:active) if %w[true false].exclude?(active)
 
     changed = Retort::Reactions.set!(@post, guardian, params[:retort], active == "true")
     return render_json_error(I18n.t("retort.invalid_emoji"), status: 422) if changed == :invalid

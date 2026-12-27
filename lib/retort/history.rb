@@ -16,8 +16,8 @@ module Retort
       return :empty unless value.is_a?(String) && value.present?
 
       if key.match?(/\Aretort_[0-9]+\z/)
-        name, emoji, extra = value.split("|", 3)
-        return :invalid_early_row if name.blank? || extra || !emoji_name?(emoji)
+        legacy_name, emoji, extra = value.split("|", 3)
+        return :invalid_early_row if legacy_name.blank? || extra || !emoji_name?(emoji)
         return emoji, 1
       end
 

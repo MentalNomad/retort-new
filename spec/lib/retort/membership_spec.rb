@@ -22,6 +22,18 @@ describe Retort::Membership do
     )
   end
 
+  it "keeps the count without exposing a former name after Discourse anonymizes the account" do
+    old_name = source.username
+    add(source, "heart")
+    UserAnonymizer.make_anonymous(source)
+
+    expect(source.reload.username).not_to eq(old_name)
+    items = Retort::Reactions.for_posts([post.id], target).fetch(post.id)
+    expect(items.first).to include(count: 1, selected: false)
+    expect(items.to_json).not_to include(old_name)
+    expect(items.to_json).not_to include(source.username)
+  end
+
   it "retains an anonymous count after deletion and cleans up when a post is purged" do
     membership = add(source, "heart")
     source.delete
