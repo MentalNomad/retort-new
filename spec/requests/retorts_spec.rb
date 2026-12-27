@@ -68,6 +68,28 @@ describe Retort::RetortsController do
       expect(original_rows).to eq(baseline)
     end
 
+    it "serves one imported count and permits undo only after read-only mode ends" do
+      history("heart|retort", [user.username, other_user.username].to_json)
+      baseline = original_rows
+      expect(Retort::Importer.new(apply: true).run[:status]).to eq(:imported)
+      get "/t/#{topic.id}.json"
+      items = response.parsed_body.dig("post_stream", "posts", 0, "retorts")
+      expect(items.size).to eq(1)
+      expect(items.first).to include("historical_count" => 0, "count" => 2, "selected" => true)
+      expect(items.first["usernames"]).to contain_exactly(user.username, other_user.username)
+      react("heart", active: false)
+      expect(response.status).to eq(403)
+      SiteSetting.retort_read_only = false
+      react("heart", active: false)
+      expect(response.parsed_body["retorts"].first).to include(
+        "historical_count" => 0,
+        "count" => 1,
+        "selected" => false,
+        "usernames" => [other_user.username],
+      )
+      expect(original_rows).to eq(baseline)
+    end
+
     it "isolates invalid rows in topic, post and refresh responses" do
       history("wave|retort", '["OldName","OldName","Another"]')
       history("retort_31", "FormerName|wave")

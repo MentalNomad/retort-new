@@ -2,7 +2,7 @@
 
 # name: retort
 # about: Emoji reactions in the Discourse post menu
-# version: 3.0.0
+# version: 3.1.0
 # authors: James Kiesel (gdpelican), Robert Barrow, xmmdzr, MentalNomad
 # url: https://github.com/MentalNomad/retort-new
 
@@ -23,6 +23,7 @@ after_initialize do
   require_relative "lib/retort/history"
   require_relative "lib/retort/membership"
   require_relative "lib/retort/reactions"
+  require_relative "lib/retort/importer"
   require_relative "app/controllers/retort/retorts_controller"
 
   # The ordinary plugin hook skips disabled sites. A merge must transfer the

@@ -12,13 +12,23 @@ const topicUrl = "/t/internationalization-localization/280";
 const trigger = "#post_1 .post-controls button.retort";
 const reaction = "#post_1 button.post-retort";
 
-function setupTopic(needs, writable = true) {
+function setupTopic(needs, writable = true, imported = false) {
   needs.pretender((server, helper) => {
     const topic = cloneJSON(topicFixtures["/t/280/1.json"]);
     topic.details.can_create_post = writable;
     topic.post_stream.posts[0].can_retort = writable;
     topic.post_stream.posts[1].can_retort = writable;
-    topic.post_stream.posts[0].retorts = [];
+    topic.post_stream.posts[0].retorts = imported
+      ? [
+          {
+            emoji: "heart",
+            count: 3,
+            selected: true,
+            artwork: true,
+            usernames: ["Ada", "Lin"],
+          },
+        ]
+      : [];
     topic.post_stream.posts[1].retorts = [
       { emoji: "retired", historical_count: 1, count: 0, artwork: false },
     ];
@@ -109,6 +119,23 @@ acceptance("Retort | history", function (needs) {
     assert.dom("#post_2 .post-retort--history").includesText(":retired:");
     assert.dom("#post_2 .post-retort__count").hasText("1");
     assert.dom("#post_2 .post-retort--history img").doesNotExist();
+  });
+});
+
+acceptance("Retort | imported reactions", function (needs) {
+  needs.user();
+  needs.settings({ retort_enabled: true, retort_read_only: true });
+  setupTopic(needs, false, true);
+
+  test("shows one selected count and current names while writes are paused", async function (assert) {
+    await visit(topicUrl);
+    assert.dom("#post_1 .post-retort--history").doesNotExist();
+    assert.dom("#post_1 .post-retort__count").hasText("3");
+    assert
+      .dom("#post_1 .post-retort.is-selected")
+      .hasAttribute("title", /Ada, Lin…/);
+    assert.dom(trigger).doesNotExist();
+    assert.dom(reaction).doesNotExist();
   });
 });
 

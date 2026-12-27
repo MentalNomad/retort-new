@@ -2,7 +2,7 @@ zh_CN:
   retort:
     invalid_emoji: "此表情不存在或不允许使用。"
   site_settings:
-    retort_read_only: "仅显示回应数量，禁止添加或撤销回应。历史记录始终只读。"
+    retort_read_only: "仅显示回应数量，禁止添加或撤销回应。原始记录始终只读。"
     retort_enabled: "在帖子底部启用 Retort 表情回应。"
     retort_limited_emoji_set: "仅允许使用下方列表中的表情。"
     retort_allowed_emojis: "允许使用的表情。"

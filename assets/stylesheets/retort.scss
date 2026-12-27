@@ -30,6 +30,12 @@ nav.post-controls:has(> .post-retort-container) {
     border-style: dashed;
   }
 
+  .post-retort.is-selected {
+    border-color: var(--tertiary);
+    background: var(--tertiary-low);
+    color: var(--tertiary-high);
+  }
+
   button.post-retort {
     cursor: pointer;
 

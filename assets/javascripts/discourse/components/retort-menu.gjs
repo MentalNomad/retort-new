@@ -57,9 +57,7 @@ export default class RetortMenu extends Component {
     return (this.args.post.retorts || []).map((item) => ({
       ...item,
       interactive: this.canReact && (item.selected || item.allowed),
-      title: item.count
-        ? i18n("retort.current", { emoji: item.emoji, count: item.count })
-        : null,
+      title: this.reactionTitle(item),
       historyTitle: item.historical_count
         ? i18n("retort.history_count", {
             emoji: item.emoji,
@@ -67,6 +65,22 @@ export default class RetortMenu extends Component {
           })
         : null,
     }));
+  }
+
+  reactionTitle(item) {
+    if (!item.count) {
+      return null;
+    }
+
+    const title = i18n("retort.current", {
+      emoji: item.emoji,
+      count: item.count,
+    });
+    const names = item.usernames;
+    if (!names?.length) {
+      return title;
+    }
+    return `${title} — ${names.join(", ")}${item.count > names.length ? "…" : ""}`;
   }
 
   @action
@@ -171,7 +185,10 @@ export default class RetortMenu extends Component {
               <span class="post-retort__count">{{reaction.count}}</span>
             </button>
           {{else}}
-            <span class="post-retort" title={{reaction.title}}>
+            <span
+              class="post-retort {{if reaction.selected 'is-selected'}}"
+              title={{reaction.title}}
+            >
               <RetortEmoji @item={{reaction}} />
               <span class="post-retort__count">{{reaction.count}}</span>
             </span>

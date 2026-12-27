@@ -26,6 +26,43 @@ module Retort
 
     def self.for_posts(ids, viewer)
       result = {}
+      imported = History.imported?
+      add_history(result, ids) unless imported
+
+      aggregates = [
+        :post_id,
+        :emoji,
+        Arel.sql("COUNT(*)"),
+        Arel.sql("COALESCE(BOOL_OR(user_id = ?), FALSE)", viewer.id),
+      ]
+      memberships = Membership.where(post_id: ids)
+      if imported
+        # Only current account names can appear in tooltips. Deleted users still count.
+        memberships = memberships.joins("LEFT JOIN users ON users.id = retort_memberships.user_id")
+        aggregates << Arel.sql(
+          "(ARRAY_AGG(users.username ORDER BY retort_memberships.id) FILTER (WHERE users.id IS NOT NULL))[1:2]",
+        )
+      end
+
+      memberships
+        .group(:post_id, :emoji)
+        .pluck(*aggregates)
+        .each do |post_id, emoji, count, selected, names|
+          item = entry(result, post_id, emoji)
+          item.merge!(count: count, selected: selected)
+          item[:usernames] = names if names.present?
+          if selected
+            base, tone = emoji.split(":", 2)
+            item[:aliases] = Array(Emoji.aliases[base]).map do |name|
+              tone ? "#{name}:#{tone}" : name
+            end
+          end
+        end
+
+      result.transform_values { |by_emoji| by_emoji.values.sort_by { |item| item[:emoji] } }
+    end
+
+    def self.add_history(result, ids)
       History
         .rows(ids)
         .each do |detail|
@@ -36,29 +73,6 @@ module Retort
           # Resolve aliases for display only. Keep the original key in PostDetail.
           entry(result, detail.post_id, canonical_name(emoji) || emoji)[:historical_count] += count
         end
-
-      # Aggregate in PostgreSQL. No usernames or lists of user IDs leave the server.
-      Membership
-        .where(post_id: ids)
-        .group(:post_id, :emoji)
-        .pluck(
-          :post_id,
-          :emoji,
-          Arel.sql("COUNT(*)"),
-          Arel.sql("COALESCE(BOOL_OR(user_id = ?), FALSE)", viewer.id),
-        )
-        .each do |post_id, emoji, count, selected|
-          item = entry(result, post_id, emoji)
-          item.merge!(count: count, selected: selected)
-          if selected
-            base, tone = emoji.split(":", 2)
-            item[:aliases] = Array(Emoji.aliases[base]).map do |name|
-              tone ? "#{name}:#{tone}" : name
-            end
-          end
-        end
-
-      result.transform_values { |by_emoji| by_emoji.values.sort_by { |item| item[:emoji] } }
     end
 
     def self.set!(post, guardian, emoji, active)
@@ -132,6 +146,6 @@ module Retort
       RateLimiter.new(user, "create_retort", limit, 1.day.to_i).performed!
     end
 
-    private_class_method :entry, :canonical_name, :allowed_name, :rate_limit!
+    private_class_method :entry, :add_history, :allowed_name, :rate_limit!
   end
 end
