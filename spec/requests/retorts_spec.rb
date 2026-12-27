@@ -40,13 +40,19 @@ describe Retort::RetortsController do
     it "starts in read-only mode and protects historical and current entries" do
       expect(SiteSetting.retort_read_only).to be(true)
       history("wave|retort", [user.username, other_user.username].to_json)
+      # The writer stores Discourse's canonical name even for an alias in the picker.
       membership =
-        Retort::Membership.create!(post_id: post_record.id, user_id: user.id, emoji: "wave")
+        Retort::Membership.create!(
+          post_id: post_record.id,
+          user_id: user.id,
+          emoji: Emoji["wave"].name,
+        )
       baseline = original_rows
 
       get path
       expect(response.status).to eq(200)
       expect(response.parsed_body["can_retort"]).to be(false)
+      expect(response.parsed_body["retorts"].size).to eq(1)
       expect(response.parsed_body["retorts"].first).to include(
         "historical_count" => 2,
         "count" => 1,
