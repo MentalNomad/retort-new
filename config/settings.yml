@@ -2,6 +2,9 @@ retort:
   retort_enabled:
     default: true
     client: true
+  retort_read_only:
+    default: true
+    client: true
   retort_limited_emoji_set:
     default: false
     client: true

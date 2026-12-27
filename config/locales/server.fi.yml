@@ -1,5 +1,6 @@
 fi:
   site_settings:
+    retort_read_only: "Näytä määrät, mutta estä reaktioiden lisääminen ja poistaminen. Aiemmat merkinnät ovat aina vain luku -tilassa."
     retort_enabled: "Ota käyttöön Retort-reaktiolisäosa."
     retort_limited_emoji_set: "Rajoita mahdolliset reaktiot alla olevaan listaan"
     retort_allowed_emojis: "Luettele emojit, jotka haluat sallia käyttäen '|'-merkkiä erottimena"

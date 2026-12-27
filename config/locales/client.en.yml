@@ -1,6 +1,9 @@
 en:
   js:
     retort:
+      history: "History"
+      history_count: "Historical entries for :%{emoji}: (%{count})"
+      current: "Current reactions with :%{emoji}: (%{count})"
       title: 'add an emoji reaction to this post'
       reactions:
         one_person:  "%{first} reacted with :%{emoji}:"

@@ -1,8 +1,8 @@
 {
   "name": "retort",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "repository": "https://github.com/xmmdzr/retort-new.git",
+  "repository": "https://github.com/MentalNomad/retort-new.git",
   "author": "James Kiesel, Robert Barrow",
   "license": "MIT",
   "devDependencies": {

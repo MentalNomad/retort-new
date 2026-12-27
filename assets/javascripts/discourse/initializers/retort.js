@@ -1,6 +1,6 @@
-import { ajax } from "discourse/lib/ajax";
 import { apiInitializer } from "discourse/lib/api";
 import RetortMenu from "../components/retort-menu.gjs";
+import { refreshRetorts } from "../lib/retorts.js";
 
 export default apiInitializer((api) => {
   const settings = api.container.lookup("service:site-settings");
@@ -8,7 +8,7 @@ export default apiInitializer((api) => {
     return;
   }
 
-  api.addTrackedPostProperties("retorts");
+  api.addTrackedPostProperties("retorts", "can_retort");
   api.registerValueTransformer(
     "post-menu-buttons",
     ({ value: buttons, context: { buttonKeys } }) => {
@@ -16,7 +16,6 @@ export default apiInitializer((api) => {
     }
   );
 
-  const pending = new WeakMap();
   api.registerCustomPostMessageCallback(
     "retorts_changed",
     async (controller, { id, post_number }) => {
@@ -28,22 +27,7 @@ export default apiInitializer((api) => {
         return;
       }
 
-      // Ignore slow responses for a post that has since changed again.
-      const previous = post.retorts;
-      const request = ajax(`/retorts/${id}.json`);
-      pending.set(post, request);
-      try {
-        const { retorts } = await request;
-        if (pending.get(post) === request && post.retorts === previous) {
-          post.retorts = retorts;
-        }
-      } catch {
-        // The post may have become inaccessible since the topic was opened.
-      } finally {
-        if (pending.get(post) === request) {
-          pending.delete(post);
-        }
-      }
+      await refreshRetorts(post);
     }
   );
 });

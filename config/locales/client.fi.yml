@@ -1,4 +1,7 @@
 fi:
   js:
     retort:
+      history: "Historia"
+      history_count: "Aiemmat merkinnät :%{emoji}: (%{count})"
+      current: "Nykyiset reaktiot :%{emoji}: (%{count})"
       title: 'reagoi tähän viestiin emojilla'

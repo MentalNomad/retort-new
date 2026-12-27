@@ -1,6 +1,9 @@
 zh_CN:
   js:
     retort:
+      history: "历史"
+      history_count: "历史回应 :%{emoji}:（%{count}）"
+      current: "当前回应 :%{emoji}:（%{count}）"
       title: "给这篇帖子添加表情回应"
       reactions:
         one_person: "%{first} 使用了 :%{emoji}:"

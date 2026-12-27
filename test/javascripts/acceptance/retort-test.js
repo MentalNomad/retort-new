@@ -5,7 +5,6 @@ import topicFixtures from "discourse/tests/fixtures/topic";
 import { parsePostData } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
-  loggedInUser,
   publishToMessageBus,
 } from "discourse/tests/helpers/qunit-helpers";
 
@@ -13,31 +12,43 @@ const topicUrl = "/t/internationalization-localization/280";
 const trigger = "#post_1 .post-controls button.retort";
 const reaction = "#post_1 button.post-retort";
 
-function setupTopic(needs) {
+function setupTopic(needs, writable = true) {
   needs.pretender((server, helper) => {
     const topic = cloneJSON(topicFixtures["/t/280/1.json"]);
-    topic.details.can_create_post = true;
+    topic.details.can_create_post = writable;
+    topic.post_stream.posts[0].can_retort = writable;
+    topic.post_stream.posts[1].can_retort = writable;
     topic.post_stream.posts[0].retorts = [];
-    topic.post_stream.posts[1].retorts = [{ emoji: "wave", usernames: ["A"] }];
+    topic.post_stream.posts[1].retorts = [
+      { emoji: "retired", historical_count: 1, count: 0, artwork: false },
+    ];
     server.get("/t/280.json", () => helper.response(topic));
 
     let retorts = [];
     server.post("/retorts/398.json", (request) => {
-      const { retort } = parsePostData(request.requestBody);
-      retorts = retorts.length
-        ? []
-        : [{ emoji: retort, usernames: [loggedInUser().username] }];
-      return helper.response({ retorts });
+      const { retort, active } = parsePostData(request.requestBody);
+      retorts =
+        String(active) === "true"
+          ? [{ emoji: retort, count: 1, selected: true, artwork: true }]
+          : [];
+      return helper.response({ retorts, can_retort: writable });
     });
     server.get("/retorts/398.json", () =>
-      helper.response({ retorts: [{ emoji: "wave", usernames: ["A", "B"] }] })
+      helper.response({
+        retorts: [{ emoji: "wave", count: 2, artwork: true, allowed: true }],
+        can_retort: writable,
+      })
     );
   });
 }
 
 acceptance("Retort | post menu", function (needs) {
   needs.user();
-  needs.settings({ retort_enabled: true, retort_limited_emoji_set: false });
+  needs.settings({
+    retort_enabled: true,
+    retort_read_only: false,
+    retort_limited_emoji_set: false,
+  });
   setupTopic(needs);
 
   test("opens the core picker, reacts, and toggles off", async function (assert) {
@@ -72,6 +83,7 @@ acceptance("Retort | mobile limited picker", function (needs) {
   needs.mobileView();
   needs.settings({
     retort_enabled: true,
+    retort_read_only: false,
     retort_limited_emoji_set: true,
     retort_allowed_emojis: "heart|wave",
   });
@@ -83,6 +95,20 @@ acceptance("Retort | mobile limited picker", function (needs) {
     assert.dom(".retort-picker button").exists({ count: 2 });
     await click('.retort-picker button[title="heart"]');
     assert.dom(`${reaction} img`).hasAttribute("alt", "heart");
+  });
+});
+
+acceptance("Retort | history", function (needs) {
+  needs.user();
+  needs.settings({ retort_enabled: true, retort_read_only: true });
+  setupTopic(needs, false);
+
+  test("shows historical counts without controls or missing images", async function (assert) {
+    await visit(topicUrl);
+    assert.dom("button.retort, button.post-retort").doesNotExist();
+    assert.dom("#post_2 .post-retort--history").includesText(":retired:");
+    assert.dom("#post_2 .post-retort__count").hasText("1");
+    assert.dom("#post_2 .post-retort--history img").doesNotExist();
   });
 });
 

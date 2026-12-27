@@ -1,4 +1,7 @@
 de:
   js:
     retort:
+      history: "Archiv"
+      history_count: "Frühere Einträge für :%{emoji}: (%{count})"
+      current: "Aktuelle Reaktionen mit :%{emoji}: (%{count})"
       title: 'Mit Emoji reagieren'

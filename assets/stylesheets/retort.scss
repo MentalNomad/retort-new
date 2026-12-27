@@ -22,9 +22,16 @@ nav.post-controls:has(> .post-retort-container) {
     border-radius: 2em;
     color: var(--primary-high);
     background: var(--primary-very-low);
-    cursor: pointer;
     font-size: var(--font-down-1);
     font-variant-numeric: tabular-nums;
+  }
+
+  .post-retort--history {
+    border-style: dashed;
+  }
+
+  button.post-retort {
+    cursor: pointer;
 
     &:hover,
     &:focus-visible,

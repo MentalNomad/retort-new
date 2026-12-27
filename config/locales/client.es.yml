@@ -1,4 +1,7 @@
 es:
   js:
     retort:
+      history: "Historial"
+      history_count: "Registros históricos de :%{emoji}: (%{count})"
+      current: "Reacciones actuales con :%{emoji}: (%{count})"
       title: 'añadir un emoji para reaccionar a este post'
